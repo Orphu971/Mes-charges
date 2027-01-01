@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mes charges</title>
+<meta name="description" content="Tes charges fixes en carrés : touche ceux qui sont payés, le reste à payer diminue.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fbf3df">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header>
+  <div class="titre"><h1>Mes charges</h1><button id="recommencer" hidden>Tout remettre à payer</button></div>
+  <div id="bilan">
+  <p class="libelle">Reste à payer</p>
+  <p id="total"></p>
+  <div id="avancement" hidden><div id="barre" aria-hidden="true"><i></i></div><p id="paye"></p></div>
+  <p id="detail"></p>
+  </div>
+  <p id="annonce" class="invisible" aria-live="polite"></p>
+  <div id="message" role="alert" hidden><p></p><div id="secours" hidden><button id="secours-importer">Importer une sauvegarde</button><button id="zero">Repartir de zéro</button></div></div>
+</header>
+
+<main>
+  <p id="consigne" hidden>Touche un carré pour le modifier ou le supprimer.</p>
+  <div id="accueil" hidden>
+    <h2>Crée ton premier carré</h2>
+    <p>Un carré par charge : loyer, électricité, abonnement… Quand elle est payée, touche son carré et le total diminue.</p>
+  </div>
+  <button id="salaire" hidden></button>
+  <div id="familles" role="group" aria-label="Familles de charges" hidden></div>
+  <div id="grille" role="group" aria-label="Charges"></div>
+</main>
+
+<footer>
+  <button id="ajouter" class="fort">Ajouter</button>
+  <button id="modifier" aria-pressed="false">Modifier</button>
+  <button id="sauvegarde">Sauvegarde</button>
+</footer>
+
+<dialog id="fiche" aria-labelledby="fiche-titre">
+  <form novalidate>
+    <h2 id="fiche-titre"></h2>
+    <label>Nom<input name="nom" maxlength="40" autocomplete="off" aria-describedby="e-nom"></label>
+    <p class="erreur" id="e-nom" aria-live="polite"></p>
+    <div class="duo">
+      <div>
+        <label>Montant<input name="montant" inputmode="decimal" autocomplete="off" aria-describedby="e-montant"></label>
+        <p class="erreur" id="e-montant" aria-live="polite"></p>
+      </div>
+      <div>
+        <label>Jour du mois<input name="jour" inputmode="numeric" maxlength="2" autocomplete="off" aria-describedby="e-jour"></label>
+        <p class="erreur" id="e-jour" aria-live="polite"></p>
+      </div>
+    </div>
+    <p id="annee" aria-live="polite"></p>
+    <label>Famille<select name="famille"></select></label>
+    <fieldset>
+      <legend>C'est plutôt</legend>
+      <label><input type="radio" name="nature" id="besoin">Un besoin</label>
+      <label><input type="radio" name="nature" id="envie">Une envie</label>
+    </fieldset>
+    <div class="actions">
+      <button type="button" id="annuler">Annuler</button>
+      <button id="enregistrer" class="fort">Enregistrer</button>
+      <button type="button" id="pause"></button>
+      <button type="button" id="supprimer" class="danger">Supprimer cette charge</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="fiche-salaire" aria-labelledby="s-titre">
+  <form novalidate>
+    <h2 id="s-titre">Mon salaire</h2>
+    <label>Salaire net par mois<input id="s-montant" inputmode="decimal" autocomplete="off" aria-describedby="e-salaire"></label>
+    <p class="erreur" id="e-salaire" aria-live="polite"></p>
+    <p class="aide">La règle 50/30/20 : 50 % pour les besoins, 30 % pour les envies, 20 % pour l'épargne. Ce que tes besoins laissent est partagé entre envies et épargne. Dans la fiche d'un carré, tu choisis si c'est un besoin ou une envie.</p>
+    <div class="actions">
+      <button type="button" id="s-annuler">Annuler</button>
+      <button id="s-enregistrer" class="fort">Enregistrer</button>
+      <button type="button" id="s-retirer" class="danger">Retirer le salaire</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="menu" aria-labelledby="menu-titre">
+  <h2 id="menu-titre">Sauvegarde</h2>
+  <p>Tes charges restent sur cet appareil. Enregistre un fichier de temps en temps : il permet de tout retrouver si tu changes de téléphone.</p>
+  <div class="pile">
+    <button id="exporter" class="fort">Enregistrer une sauvegarde</button>
+    <button id="importer">Importer une sauvegarde</button>
+    <button id="fermer">Fermer</button>
+  </div>
+</dialog>
+<input type="file" id="fichier" accept=".json,application/json" hidden>
+
+<dialog id="confirmation" aria-labelledby="c-titre" aria-describedby="c-texte">
+  <h2 id="c-titre"></h2>
+  <p id="c-texte"></p>
+  <div class="actions"><button id="renoncer">Annuler</button><button id="confirmer" class="danger plein"></button></div>
+</dialog>
+</body>
+</html>

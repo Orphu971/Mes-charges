@@ -38,7 +38,7 @@ test('exporter puis importer', () => eq(S.importer(S.exporter(plein())), plein()
 test('import refusé si le fichier est invalide', () => {
   const avec = (f) => { const e = plein(); f(e); return JSON.stringify(e); };
   for (const t of ['x', '{"a":1}', 'null', '[]',
-    avec((e) => { e.version = 5; }),
+    avec((e) => { e.version = 6; }),
     avec((e) => { e.charges[0].jour = 32; }),
     avec((e) => { e.charges[0].centimes = 1.5; }),
     avec((e) => { e.charges[0].centimes = -1; }),
@@ -63,4 +63,16 @@ test('salaire enregistré, ou refusé s’il est invalide', () => {
   const e = { ...plein(), salaire: 200000 };
   eq(S.importer(S.exporter(e)), e);
   for (const salaire of [0, -1, 1.5, '2000']) eq(S.importer(JSON.stringify({ ...plein(), salaire })), null);
+});
+
+test('catégories et dépenses enregistrées, ou refusées si elles sont invalides', () => {
+  const avec = (f) => { const e = { ...plein(), categories: [{ id: 'c', nom: 'Courses' }], depenses: [{ id: 'd', categorie: 'c', centimes: 500, date: '2027-01-02', note: '' }] }; f(e); return JSON.stringify(e); };
+  eq(S.importer(avec(() => {})).depenses.length, 1);
+  for (const f of [(e) => { e.depenses[0].categorie = 'x'; }, (e) => { e.depenses[0].date = '2027-02-31'; }, (e) => { e.depenses[0].centimes = 0; },
+    (e) => { delete e.depenses[0].note; }, (e) => { e.categories[0].nom = ' '; }, (e) => { delete e.categories; }]) eq(S.importer(avec(f)), null, String(f));
+});
+
+test('les charges du site déjà en ligne (version 4) sont reprises', () => {
+  const { categories, depenses, ...v4 } = { ...plein(), version: 4, salaire: 200000 };
+  eq(S.importer(JSON.stringify(v4)), { ...plein(), salaire: 200000 });
 });

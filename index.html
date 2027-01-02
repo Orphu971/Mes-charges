@@ -15,26 +15,47 @@
 </head>
 <body>
 <header>
-  <div class="titre"><h1>Mes charges</h1><button id="recommencer" hidden>Tout remettre à payer</button></div>
-  <div id="bilan">
-  <p class="libelle">Reste à payer</p>
-  <p id="total"></p>
-  <div id="avancement" hidden><div id="barre" aria-hidden="true"><i></i></div><p id="paye"></p></div>
-  <p id="detail"></p>
-  </div>
+  <h1 class="invisible">Mes charges</h1>
+  <nav aria-label="Pages">
+    <button id="onglet-charges" aria-current="page">Charges</button>
+    <button id="onglet-confort">Confort</button>
+  </nav>
+  <button id="salaire"></button>
   <p id="annonce" class="invisible" aria-live="polite"></p>
   <div id="message" role="alert" hidden><p></p><div id="secours" hidden><button id="secours-importer">Importer une sauvegarde</button><button id="zero">Repartir de zéro</button></div></div>
 </header>
 
-<main>
-  <p id="consigne" hidden>Touche un carré pour le modifier ou le supprimer.</p>
-  <div id="accueil" hidden>
+<main id="page-charges">
+  <div id="bilan">
+    <div class="rangee"><p class="libelle">Reste à payer</p><button id="recommencer" hidden>Tout remettre à payer</button></div>
+    <p id="total" class="total"></p>
+    <div id="avancement" hidden><div id="barre" aria-hidden="true"><i></i></div><p id="paye"></p></div>
+    <p id="detail"></p>
+  </div>
+  <p id="consigne" class="consigne" hidden>Touche un carré pour le modifier ou le supprimer.</p>
+  <div id="accueil" class="accueil" hidden>
     <h2>Crée ton premier carré</h2>
     <p>Un carré par charge : loyer, électricité, abonnement… Quand elle est payée, touche son carré et le total diminue.</p>
   </div>
-  <button id="salaire" hidden></button>
   <div id="familles" role="group" aria-label="Familles de charges" hidden></div>
-  <div id="grille" role="group" aria-label="Charges"></div>
+  <div id="grille" class="grille" role="group" aria-label="Charges"></div>
+</main>
+
+<main id="page-confort" hidden>
+  <div class="bilan">
+    <div class="rangee"><p class="libelle" id="c-libelle"></p><button id="vider" hidden>Repartir à zéro</button></div>
+    <p id="c-total" class="total"></p>
+    <p id="c-jour"></p>
+    <p id="c-detail"></p>
+  </div>
+  <p id="c-consigne" class="consigne" hidden>Touche une catégorie pour la renommer ou la supprimer.</p>
+  <div id="c-accueil" class="accueil" hidden>
+    <h2>Crée ta première catégorie</h2>
+    <p>Chaque jour, touche une catégorie pour noter une dépense. Ton budget confort diminue d'autant.</p>
+    <div id="idees"></div>
+  </div>
+  <div id="categories" class="grille" role="group" aria-label="Catégories"></div>
+  <div id="depenses"></div>
 </main>
 
 <footer>
@@ -63,13 +84,13 @@
     <fieldset>
       <legend>C'est plutôt</legend>
       <label><input type="radio" name="nature" id="besoin">Un besoin</label>
-      <label><input type="radio" name="nature" id="envie">Une envie</label>
+      <label><input type="radio" name="nature" id="envie">Du confort</label>
     </fieldset>
     <div class="actions">
       <button type="button" id="annuler">Annuler</button>
       <button id="enregistrer" class="fort">Enregistrer</button>
       <button type="button" id="pause"></button>
-      <button type="button" id="supprimer" class="danger">Supprimer cette charge</button>
+      <button type="button" id="supprimer" class="danger ligne">Supprimer cette charge</button>
     </div>
   </form>
 </dialog>
@@ -79,18 +100,48 @@
     <h2 id="s-titre">Mon salaire</h2>
     <label>Salaire net par mois<input id="s-montant" inputmode="decimal" autocomplete="off" aria-describedby="e-salaire"></label>
     <p class="erreur" id="e-salaire" aria-live="polite"></p>
-    <p class="aide">La règle 50/30/20 : 50 % pour les besoins, 30 % pour les envies, 20 % pour l'épargne. Ce que tes besoins laissent est partagé entre envies et épargne. Dans la fiche d'un carré, tu choisis si c'est un besoin ou une envie.</p>
+    <p class="aide">La règle 50/30/20 : 50 % pour les besoins, 30 % pour le confort, 20 % pour l'épargne. Ce que tes besoins laissent est partagé entre confort et épargne. Dans la fiche d'un carré, tu choisis si c'est un besoin ou du confort.</p>
     <div class="actions">
       <button type="button" id="s-annuler">Annuler</button>
       <button id="s-enregistrer" class="fort">Enregistrer</button>
-      <button type="button" id="s-retirer" class="danger">Retirer le salaire</button>
+      <button type="button" id="s-retirer" class="danger ligne">Retirer le salaire</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="fiche-categorie" aria-labelledby="cat-titre">
+  <form novalidate>
+    <h2 id="cat-titre"></h2>
+    <label>Nom<input id="cat-nom" maxlength="40" autocomplete="off" aria-describedby="e-cat"></label>
+    <p class="erreur" id="e-cat" aria-live="polite"></p>
+    <div class="actions">
+      <button type="button" id="cat-annuler">Annuler</button>
+      <button id="cat-enregistrer" class="fort">Enregistrer</button>
+      <button type="button" id="cat-supprimer" class="danger ligne">Supprimer cette catégorie</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="fiche-depense" aria-labelledby="d-titre">
+  <form novalidate>
+    <h2 id="d-titre"></h2>
+    <label>Montant<input id="d-montant" inputmode="decimal" autocomplete="off" aria-describedby="e-montant-d"></label>
+    <p class="erreur" id="e-montant-d" aria-live="polite"></p>
+    <label>Catégorie<select id="d-categorie"></select></label>
+    <label>Date<input id="d-date" type="date" aria-describedby="e-date-d"></label>
+    <p class="erreur" id="e-date-d" aria-live="polite"></p>
+    <label>Note (facultatif)<input id="d-note" maxlength="60" autocomplete="off"></label>
+    <div class="actions">
+      <button type="button" id="d-annuler">Annuler</button>
+      <button id="d-enregistrer" class="fort">Enregistrer</button>
+      <button type="button" id="d-supprimer" class="danger ligne">Supprimer cette dépense</button>
     </div>
   </form>
 </dialog>
 
 <dialog id="menu" aria-labelledby="menu-titre">
   <h2 id="menu-titre">Sauvegarde</h2>
-  <p>Tes charges restent sur cet appareil. Enregistre un fichier de temps en temps : il permet de tout retrouver si tu changes de téléphone.</p>
+  <p>Tes charges et tes dépenses restent sur cet appareil. Enregistre un fichier de temps en temps : il permet de tout retrouver si tu changes de téléphone.</p>
   <div class="pile">
     <button id="exporter" class="fort">Enregistrer une sauvegarde</button>
     <button id="importer">Importer une sauvegarde</button>

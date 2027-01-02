@@ -17,7 +17,17 @@ const sontLignes = (ls) => Array.isArray(ls)
 const estRecent = (e, version) => estObjet(e) && e.version === version && sontLignes(e.charges)
   && (e.salaire == null || (Number.isSafeInteger(e.salaire) && e.salaire > 0))
   && e.charges.every((c) => typeof c.pause === 'boolean' && FAMILLES.some((f) => f.id === c.famille));
-export const valider = (e) => estRecent(e, 4) && e.charges.every((c) => typeof c.envie === 'boolean');
+const ontEnvie = (e) => e.charges.every((c) => typeof c.envie === 'boolean');
+
+const estDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().startsWith(d);
+const estCategorie = (c) => estObjet(c) && typeof c.id === 'string' && c.id !== '' && typeof c.nom === 'string' && c.nom.trim() !== '';
+const estDepense = (d, categories) => estObjet(d) && typeof d.id === 'string' && d.id !== ''
+  && categories.some((c) => c.id === d.categorie) && Number.isSafeInteger(d.centimes) && d.centimes > 0
+  && estDate(d.date) && typeof d.note === 'string';
+
+export const valider = (e) => estRecent(e, 5) && ontEnvie(e)
+  && Array.isArray(e.categories) && e.categories.every(estCategorie) && idsUniques(e.categories)
+  && Array.isArray(e.depenses) && e.depenses.every((d) => estDepense(d, e.categories)) && idsUniques(e.depenses);
 
 const estVersion2 = (e) => estObjet(e) && e.version === 2 && sontLignes(e.charges);
 const estVersion1 = (e) => estObjet(e) && e.version === 1
@@ -27,7 +37,7 @@ const estVersion1 = (e) => estObjet(e) && e.version === 1
 export function importer(texte) {
   try {
     const e = JSON.parse(texte);
-    if (estVersion1(e) || estVersion2(e) || estRecent(e, 3)) return convertir(e);
+    if (estVersion1(e) || estVersion2(e) || estRecent(e, 3) || (estRecent(e, 4) && ontEnvie(e))) return convertir(e);
     return valider(e) ? e : null;
   } catch {
     return null;

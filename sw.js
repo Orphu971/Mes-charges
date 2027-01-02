@@ -1,10 +1,10 @@
 // Garde l'application disponible sans connexion. Changer le numéro à chaque mise à jour.
 // Les autres applications du même site ont leurs propres caches : on ne touche qu'aux nôtres.
 const PREFIXE = 'mes-charges-';
-const CACHE = `${PREFIXE}v4`;
+const CACHE = `${PREFIXE}v5`;
 const FICHIERS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/ui.js', 'js/logique.js', 'js/stockage.js',
+  'js/app.js', 'js/outils.js', 'js/confort.js', 'js/ui.js', 'js/logique.js', 'js/stockage.js',
   'polices/bricolage-grotesque-latin-wght-normal.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
 ];

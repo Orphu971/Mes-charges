@@ -264,24 +264,79 @@ def cout_sur_un_an(nav):
     return p
 
 
+def e(x): return x.replace(' €', '\u00a0€')
+def restes(p, *v): expect(p.locator('#salaire .part b')).to_have_text([e(x) for x in v])
+def depense(p, montant, categorie=None, date=None, note=None):
+    p.click('#ajouter'); p.fill('#d-montant', montant)
+    if categorie: p.select_option('#d-categorie', label=categorie)
+    if date: p.fill('#d-date', date)
+    if note: p.fill('#d-note', note)
+    p.click('#d-enregistrer')
+
+
 @parcours
 def salaire_50_30_20(nav):
-    p = ouvrir(nav); expect(p.locator('#salaire')).to_be_hidden(); jeu(p)
+    p = ouvrir(nav); jeu(p)
     p.click('#salaire'); p.fill('#s-montant', 'abc'); p.click('#s-enregistrer'); expect(p.locator('#e-salaire')).not_to_be_empty()
-    photo(p, 'fiche-salaire')
     p.fill('#s-montant', '2 000'); p.click('#s-enregistrer')
-    c = p.locator('#salaire'); expect(c).to_contain_text('2\u202f000\u00a0€'); photo(p, 'salaire')
-    def parts(*v): expect(p.locator('#salaire .part b')).to_have_text([x.replace(' €', '\u00a0€') for x in v])
-    parts('640 €', '816 €', '544 €'); expect(c).to_contain_text('10\u00a0€ dans tes carrés, 806\u00a0€ libres')
+    c = p.locator('#salaire'); expect(c).to_contain_text('2\u202f000\u00a0€')
+    restes(p, '640 €', '806 €', '544 €')
     p.click('#modifier'); carre(p, 'Musique').click(); expect(p.locator('#envie')).to_be_checked(); photo(p, 'fiche-envie')
-    p.check('#besoin'); p.click('#enregistrer'); p.click('#modifier')
-    parts('650 €', '810 €', '540 €'); expect(c).not_to_contain_text('carrés')
-    carre(p, 'Logement').click(); parts('650 €', '810 €', '540 €'); p.reload(); parts('650 €', '810 €', '540 €')
-    creer(p, 'Travaux', '1500', 2); parts('2\u202f150 €', '0 €', '0 €'); expect(c).to_contain_text('dépassent ton salaire de 150'); photo(p, 'salaire-depasse')
+    p.check('#besoin'); p.click('#enregistrer'); p.click('#modifier'); restes(p, '650 €', '810 €', '540 €')
+    carre(p, 'Logement').click(); restes(p, '50 €', '810 €', '540 €'); p.reload(); restes(p, '50 €', '810 €', '540 €')
+    creer(p, 'Travaux', '1500', 2); expect(c).to_contain_text('dépasses ton salaire de 150'); photo(p, 'salaire-depasse')
     c.click(); p.click('#s-retirer'); expect(p.locator('#salaire .part')).to_have_count(0)
     p.click('#ajouter'); p.fill('[name=nom]', 'Spotify'); expect(p.locator('#envie')).to_be_checked()
     p.fill('[name=nom]', 'Loyer'); expect(p.locator('#besoin')).to_be_checked()
     p.check('#envie'); p.fill('[name=nom]', 'Loyer 2'); expect(p.locator('#envie')).to_be_checked()
+    return p
+
+
+@parcours
+def page_confort(nav):
+    p = ouvrir(nav); jeu(p); p.click('#salaire'); p.fill('#s-montant', '2000'); p.click('#s-enregistrer')
+    p.click('#onglet-confort'); expect(p.locator('#grille')).to_be_hidden(); expect(p.locator('#salaire')).to_be_visible()
+    expect(p.locator('#c-accueil')).to_be_visible(); photo(p, 'confort-vide')
+    T = p.locator('#c-total'); expect(T).to_have_text(e('806 €'))
+    p.click('#ajouter'); p.fill('#cat-nom', '  '); p.click('#cat-enregistrer'); expect(p.locator('#e-cat')).not_to_be_empty()
+    p.fill('#cat-nom', 'Courses'); p.click('#cat-enregistrer')
+    p.click('#nouvelle-categorie'); p.fill('#cat-nom', 'Sorties'); p.click('#cat-enregistrer')
+    p.locator('.categorie', has_text='Courses').click(); p.click('#d-enregistrer'); expect(p.locator('#e-montant-d')).not_to_be_empty()
+    expect(p.locator('#d-date')).to_have_value('2027-01-12'); p.fill('#d-montant', '46,50'); photo(p, 'fiche-depense'); p.click('#d-enregistrer')
+    expect(T).to_have_text(e('759,50 €')); restes(p, '640 €', '760 €', '544 €')
+    expect(p.locator('#c-jour')).to_have_text(e('37 €') + " par jour jusqu'au 31 janvier")
+    depense(p, '20', 'Sorties', '2027-01-11', 'Cinéma'); expect(T).to_have_text(e('739,50 €'))
+    expect(p.locator('#c-detail')).to_contain_text("Aujourd'hui : " + e('46,50 €'))
+    expect(p.locator('#depenses h3')).to_contain_text(["Aujourd'hui", 'Hier']); photo(p, 'confort')
+    p.click('#onglet-charges'); restes(p, '640 €', '740 €', '544 €'); total(p, '650 €'); carre(p, 'Logement').click(); restes(p, '40 €', '740 €', '544 €')
+    p.click('#onglet-confort'); p.reload(); p.click('#onglet-confort'); expect(T).to_have_text(e('739,50 €'))
+    p.locator('.depense', has_text='Cinéma').click(); p.fill('#d-montant', '30'); p.click('#d-enregistrer'); expect(T).to_have_text(e('729,50 €'))
+    p.locator('.depense', has_text='Cinéma').click(); p.click('#d-supprimer'); expect(T).to_have_text(e('759,50 €'))
+    depense(p, '800', 'Sorties'); expect(T).to_have_text(e('-40,50 €')); expect(p.locator('#salaire')).to_contain_text("sur l'épargne"); restes(p, '40 €', '-40 €', '504 €'); photo(p, 'confort-depasse')
+    p.click('#modifier'); p.locator('.categorie', has_text='Sorties').click(); p.fill('#cat-nom', 'Loisirs'); p.click('#cat-enregistrer')
+    p.locator('.categorie', has_text='Loisirs').click(); p.click('#cat-supprimer'); expect(p.locator('#c-texte')).to_contain_text('1 dépense'); p.click('#confirmer')
+    p.click('#modifier'); expect(T).to_have_text(e('759,50 €'))
+    p.click('#vider'); p.click('#confirmer'); expect(T).to_have_text(e('806 €')); assert p.locator('.categorie').count() == 1
+    p.click('#onglet-charges'); expect(carre(p, 'Logement')).to_have_attribute('data-statut', 'payee')
+    return p
+
+
+@parcours
+def confort_sans_salaire(nav):
+    p = ouvrir(nav); p.click('#onglet-confort'); p.locator('#c-accueil button', has_text='Courses').click()
+    depense(p, '12'); expect(p.locator('#c-total')).to_have_text(e('12 €')); expect(p.locator('#c-libelle')).to_have_text('Dépensé')
+    expect(p.locator('#salaire')).to_contain_text('Ajouter mon salaire')
+    return p
+
+
+@parcours
+def confort_nom_long(nav):
+    nom = '<b>Courses quotidiennes interminables</b>'
+    p = ouvrir(nav, largeur=320, etat=dict(version=5, salaire=1234567, charges=[], categories=[dict(id='c', nom=nom)], depenses=[dict(id='d', categorie='c', centimes=123456, date='2027-01-02', note=nom)]))
+    p.click('#onglet-confort'); assert p.locator('main b').count() == 0
+    assert p.evaluate('document.documentElement.scrollWidth') <= 320
+    k = p.locator('.categorie'); assert k.evaluate('e => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight')
+    assert p.locator('#salaire').evaluate('e => e.scrollWidth <= e.clientWidth'); photo(p, 'confort-320')
     return p
 
 

@@ -30,38 +30,50 @@ button{min-height:48px;padding:0 16px;border:1.5px solid var(--encre);border-rad
 .fort{background:var(--encre);color:var(--fond)}
 .invisible{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
-/* Le total reste visible pendant qu'on touche les carrés. */
-body>header{position:sticky;top:0;z-index:2;background:var(--fond);padding-top:max(6px,env(safe-area-inset-top));padding-bottom:12px}
-h1{font-size:18px;font-weight:600;line-height:40px}
-.libelle{margin-top:4px;color:var(--doux)}
-#total{font-size:clamp(44px,calc((min(100vw,560px) - 32px) / (var(--n,5) * .56)),88px);line-height:1;font-weight:800;letter-spacing:-.035em;white-space:nowrap}
+/* Les onglets et le budget restent visibles sur les deux pages. */
+body>header{position:sticky;top:0;z-index:2;background:var(--fond);padding-top:max(6px,env(safe-area-inset-top));padding-bottom:8px}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:8px;padding:4px;border-radius:16px;background:var(--trait)}
+nav button{min-height:44px;border:0;font-size:17px}
+nav [aria-current]{background:var(--fiche);box-shadow:0 2px 4px #5a301833}
+.rangee{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+/* Sans salaire, il n'y a pas de budget en haut : c'est le total qui reste visible. */
+body:not(.avec-salaire) #bilan{position:sticky;top:var(--haut-page,0);z-index:1;padding-bottom:10px;background:var(--fond)}
+.libelle{color:var(--doux)}
+#bilan,.bilan{padding-bottom:12px}
+#c-jour{margin-top:8px;font-size:18px;font-weight:700;color:var(--envies)}
+#c-jour:empty{display:none}
+#c-detail{margin-top:2px;font-weight:500}
+.total{font-size:clamp(40px,calc((min(100vw,560px) - 32px) / (var(--n,5) * .56)),72px);line-height:1;font-weight:800;letter-spacing:-.035em;white-space:nowrap}
 #avancement{margin-top:10px}
-#barre{height:16px;border-radius:8px;background:var(--rouge);box-shadow:inset 0 2px 3px #0004;overflow:hidden}
+#barre{height:12px;border-radius:8px;background:var(--rouge);box-shadow:inset 0 2px 3px #0004;overflow:hidden}
 #barre i{display:block;height:100%;width:0;border-radius:8px;background:var(--vert);box-shadow:inset 0 2px 0 var(--vert-haut),inset 0 -2px 0 var(--vert-bas);transition:width .3s}
 #paye{margin-top:6px;font-weight:600}
 #detail{margin-top:2px;font-weight:500}
-.titre{white-space:nowrap;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
-#recommencer{min-height:44px;padding:0 14px;font-size:15px}
+#recommencer,#vider{flex:none;min-height:40px;padding:0 12px;font-size:15px}
 
 main{flex:1;padding-bottom:20px}
-#message,#consigne{display:block;width:100%;margin-bottom:10px;padding:12px;border-radius:12px;text-align:left}
-#message{margin:12px 0 0;border:2px solid var(--alerte)}
+#message,.consigne{display:block;width:100%;margin-bottom:10px;padding:12px;border-radius:12px;text-align:left}
+#message{margin:8px 0 0;border:2px solid var(--alerte)}
 #secours{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-#consigne{padding-inline:0;padding-top:0;color:var(--doux)}
-#accueil{display:grid;gap:8px;max-width:36ch;padding-top:28px}
+.consigne{padding-inline:0;padding-top:0;color:var(--doux)}
+.accueil{display:grid;gap:8px;padding:16px 0}
+#idees{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#idees button{border-color:var(--envies);color:var(--envies)}
 
 :root{--besoins:#a0602f;--envies:#b0186b;--epargne:#1f5fa8}
-#salaire{display:block;width:100%;margin-bottom:10px;padding:10px 12px;border-color:var(--trait);border-radius:16px;background:var(--fiche);text-align:left;font-weight:500;line-height:1.25}
-#salaire .tete{display:flex;justify-content:space-between;gap:12px;font-weight:600}
-#salaire .rayon{position:relative;display:flex;gap:2px;height:14px;margin:8px 0;border-radius:7px;overflow:hidden}
-#salaire .rayon i{min-width:0;background:var(--c)}
+#salaire{display:block;width:100%;padding:8px 12px 10px;border-color:var(--trait);border-radius:16px;background:var(--fiche);text-align:left;font-weight:500;line-height:1.25}
+#salaire span{display:block}
+#salaire small{font-size:13px;color:var(--doux)}
+#salaire .tete{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:15px}
+/* Plein : ce qui reste. Pâle : ce qui est déjà payé ou dépensé. */
+#salaire .rayon{display:flex;gap:2px;height:14px;margin:6px 0;border-radius:7px;overflow:hidden}
+#salaire .rayon i{display:block;min-width:0;background:color-mix(in srgb,var(--c) 28%,#fff)}
+#salaire .rayon b{display:block;height:100%;background:var(--c);transition:width .3s}
 #salaire .parts{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:10px}
 #salaire .part{display:grid;color:var(--c);font-size:14px}
-#salaire .part b{font-size:18px;font-weight:700}
-#salaire .part small{font-size:13px;color:var(--doux)}
-#salaire .alerte{margin-top:8px;color:var(--alerte);font-size:15px;font-weight:600}
-#salaire .libres{margin-top:8px;font-size:14px;color:var(--envies);font-weight:600}
-#salaire span{display:block}
+#salaire .part b{font-size:19px;font-weight:700;line-height:1.2}
+#salaire .negatif{color:var(--alerte)}
+#salaire .alerte{margin-top:6px;color:var(--alerte);font-size:14px;font-weight:600}
 #familles{display:flex;gap:8px;margin:0 calc(-1*var(--bord)) 8px;padding:2px var(--bord) 6px;overflow-x:auto;scrollbar-width:none}
 #familles button{flex:none;display:grid;grid-template-columns:auto auto;align-items:center;column-gap:8px;padding:6px 14px 6px 10px;border-color:var(--trait);background:var(--fiche);text-align:left;line-height:1.2;font-size:15px}
 #familles svg{grid-row:span 2;width:24px;height:24px}
@@ -69,7 +81,7 @@ main{flex:1;padding-bottom:20px}
 #familles [aria-pressed=true]{border-color:var(--encre);background:var(--encre)}
 #familles [aria-pressed=true] small{color:inherit}
 .trait{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#grille{--pas:6px;padding-bottom:6px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-flow:dense;gap:var(--pas)}
+.grille{--pas:6px;padding-bottom:6px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-flow:dense;gap:var(--pas)}
 .carre{position:relative;aspect-ratio:1;width:100%;min-width:0;min-height:0;padding:0;border:0;border-radius:var(--rond);background:var(--rouge);color:#fff;overflow:hidden;text-align:left;
   --haut:var(--rouge-haut);--bas:var(--rouge-bas);
   box-shadow:inset 0 2px 0 var(--haut),inset 0 -3px 0 var(--bas),0 3px 0 var(--bas),0 6px 9px #5a30184d;
@@ -109,6 +121,17 @@ main{flex:1;padding-bottom:20px}
 .petit .quand{left:auto;right:7px;bottom:10px;font-size:0}
 .petit>svg{right:7px;bottom:27px;width:14px;height:14px}
 
+.categorie{background:var(--envies);--haut:#e26aa6;--bas:#740d45}
+.plus{box-shadow:none;border:2px dashed var(--envies);background:none;color:var(--envies);text-align:center;font-size:14px;line-height:1.2}
+.plus:active{box-shadow:none}
+.edition .plus{outline:0}
+#depenses{display:grid;gap:16px;margin-top:12px}
+#depenses h3{display:flex;justify-content:space-between;gap:12px;margin:0 0 4px;font-size:16px;font-weight:700}
+.depense{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:6px 0;border:0;border-top:1px solid var(--trait);border-radius:0;text-align:left}
+.depense span:last-child{white-space:nowrap}
+.quoi{min-width:0;overflow-wrap:anywhere}
+.quoi small{display:block;font-size:14px;font-weight:400;color:var(--doux)}
+
 footer{position:sticky;bottom:0;display:flex;gap:8px;padding-block:10px max(10px,env(safe-area-inset-bottom));background:var(--fond);border-top:1px solid var(--trait)}
 footer button{flex:1 1 auto;padding-inline:10px;font-size:15px}
 [aria-pressed=true]{background:var(--encre);color:var(--fond)}
@@ -137,8 +160,8 @@ form>.erreur:empty{margin-top:-12px}
 .actions button{flex:1}
 .danger{border-color:var(--alerte);color:var(--alerte)}
 .actions #pause{flex:1 0 100%}
-.actions #supprimer,.actions #s-retirer{flex:1 0 100%;border-color:transparent}
+.actions .ligne{flex:1 0 100%;border-color:transparent}
 .danger.plein{background:var(--alerte);color:var(--fond)}
 .pile{display:grid;gap:8px;margin-top:16px}
-@media (max-width:359px){#salaire .part b{font-size:15px;letter-spacing:-.02em}#salaire .parts{gap:6px}.petit .quand{display:none}#recommencer{padding-inline:8px;font-size:14px}footer button{font-size:14px;padding-inline:6px}#grille{--pas:5px}.moyen{--marge:8px;--min:13.5px}.moyen .montant{font-size:13px}.petit{--marge:6px;--min:12px}.petit .montant{font-size:11px}}
+@media (max-width:359px){#salaire .part b{font-size:17px}#salaire small{font-size:12px}#salaire .parts{gap:6px}#salaire{padding-inline:10px}.plus{font-size:12.5px}.petit .quand{display:none}#recommencer{padding-inline:8px;font-size:14px}footer button{font-size:14px;padding-inline:6px}.grille{--pas:5px}.moyen{--marge:8px;--min:13.5px}.moyen .montant{font-size:13px}.petit{--marge:6px;--min:12px}.petit .montant{font-size:11px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.carre:active{transform:none}}

@@ -1,8 +1,9 @@
 // Affichage et gestes. Les règles sont dans logique.js.
 import * as L from './logique.js';
 import { lire, ecrire, exporter, importer, CLE } from './stockage.js';
+import { $, aujourdhui, element, enSaisie, motLePlusLong, pluriel } from './outils.js';
+import { afficherConfort, ajouterConfort, demarrerConfort } from './confort.js';
 
-const $ = (id) => document.getElementById(id);
 const COCHE = '<svg class="coche" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 7"/></svg>';
 const QUESTION = '<svg class="question" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8a5 5 0 1 1 7 4.5c-1.5.8-2 1.3-2 3M12 20.5v.1"/></svg>';
 const BARRES = '<svg class="barres" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>';
@@ -26,20 +27,13 @@ let stockage;
 let etat;
 let bloque = false; // vrai tant que des données illisibles sont en place : on n'écrit rien
 let edition = false;
+let page = 'charges'; // ou 'confort'
 let enFiche = null; // identifiant de la charge ouverte, ou null pour une création
 let auOui = null;
 let filtre = null; // famille affichée seule, ou null pour toutes
 let natureChoisie = false; // idem pour besoin ou envie
 let familleChoisie = false; // vrai si l'utilisateur a choisi lui-même la famille de la nouvelle charge
 const carres = new Map();
-
-const aujourdhui = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
-const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
-const enSaisie = (centimes) => String(centimes / 100).includes('.')
-  ? (centimes / 100).toFixed(2).replace('.', ',') : String(centimes / 100);
 
 // ---------- État ----------
 function message(texte, secours = false) {
@@ -108,12 +102,12 @@ function dessiner(ligne, iso) {
   b.className = `carre ${ligne.pause ? 'petit' : L.taille(ligne.centimes)}`;
   b.dataset.statut = s;
   b.querySelector('.nom').textContent = ligne.nom;
-  b.style.setProperty('--mot', Math.max(...ligne.nom.split(/\s+/).map((m) => m.length)));
+  b.style.setProperty('--mot', motLePlusLong(ligne.nom));
   b.querySelector('.montant').textContent = L.formater(ligne.centimes);
   b.querySelector('.quand').innerHTML = (ligne.famille === 'autres' || (ligne.envie && b.classList.contains('petit')) ? '' : icone(ligne.famille))
     + (ligne.envie ? icone('envie') : '');
   b.querySelector('.quand').append(le);
-  b.setAttribute('aria-label', `${edition ? 'Modifier ' : ''}${ligne.nom}, ${nomFamille(ligne.famille)}, ${ligne.envie ? 'envie, ' : ''}${L.formater(ligne.centimes)}, ${le}, ${MOTS[s]}`);
+  b.setAttribute('aria-label', `${edition ? 'Modifier ' : ''}${ligne.nom}, ${nomFamille(ligne.famille)}, ${ligne.envie ? 'confort, ' : ''}${L.formater(ligne.centimes)}, ${le}, ${MOTS[s]}`);
   return b;
 }
 
@@ -128,42 +122,44 @@ function boutonFamille(id, nom, centimes) {
   return b;
 }
 
-const element = (balise, classe, texte = '') => {
-  const e = document.createElement(balise);
-  e.className = classe;
-  e.textContent = texte;
-  return e;
-};
+const enEuros = (centimes) => L.formater(Math.round(centimes / 100) * 100);
 
-// La case salaire : ce que les charges laissent aux envies et à l'épargne.
-function afficherSalaire() {
+// Le budget, visible sur les deux pages : ce qui reste des besoins, du confort et de l'épargne.
+function afficherBudget() {
   const c = $('salaire');
   const { salaire } = etat;
-  c.hidden = bloque || (!etat.charges.length && !salaire);
+  c.hidden = bloque;
+  document.body.classList.toggle('avec-salaire', Boolean(salaire) && !bloque);
   const tete = element('span', 'tete');
   if (!salaire) {
     tete.append(element('span', '', 'Ajouter mon salaire'), element('span', '', '50/30/20'));
-    c.replaceChildren(tete, element('small', '', 'Pour voir la part des envies et de l’épargne.'));
+    c.replaceChildren(tete, element('small', '', 'Pour voir ce qui reste de ton budget.'));
     return;
   }
-  const r = L.repartir(salaire, etat.charges);
-  tete.append(element('span', '', 'Salaire'), element('span', '', L.formater(salaire)));
+  const r = L.repartir(salaire, etat.charges, L.totalDepenses(etat.depenses));
+  const aPayer = L.resume(etat.charges.filter((x) => !x.envie), aujourdhui()).reste;
+  tete.append(element('span', '', 'Ce qui reste'), element('span', '', `Salaire ${L.formater(salaire)}`));
   const rayon = element('span', 'rayon');
   const parts = element('span', 'parts');
-  [['Besoins', r.besoins, 50, '--besoins'], ['Envies', r.envies, 30, '--envies'], ['Épargne', r.epargne, 20, '--epargne']]
-    .forEach(([nom, montant, vise, couleur], i) => {
+  [['Besoins', aPayer, r.besoins, '--besoins', `sur ${enEuros(r.besoins)}, ${r.parts[0]}\u00a0%`],
+    ['Confort', r.reste, r.envies, '--envies', `sur ${enEuros(r.part)}, ${r.parts[1]}\u00a0%`],
+    ['Épargne', r.epargne, r.epargne, '--epargne', `${r.parts[2]}\u00a0%, visé 20\u00a0%`]]
+    .forEach(([nom, reste, taille, couleur, note]) => {
       const part = element('span', 'part');
       part.style.setProperty('--c', `var(${couleur})`);
-      part.append(element('span', '', nom), element('b', '', L.formater(montant)), element('small', '', `${r.parts[i]}\u00a0%, visé\u00a0${vise}\u00a0%`));
+      part.append(element('span', '', nom), element('b', reste < 0 ? 'negatif' : '', enEuros(reste)), element('small', '', note));
       parts.append(part);
-      if (!montant) return;
+      if (!taille) return;
       const trait = element('i', '');
-      trait.style.cssText = `--c:var(${couleur});flex:${montant} 0 0`;
+      trait.style.cssText = `--c:var(${couleur});flex:${taille} 0 0`;
+      const plein = element('b', '');
+      plein.style.width = `${(Math.max(0, reste) / taille) * 100}%`;
+      trait.append(plein);
       rayon.append(trait);
     });
   c.replaceChildren(tete, rayon, parts);
-  if (r.engagees) c.append(element('span', 'libres', `Envies : ${L.formater(r.engagees)} dans tes carrés, ${L.formater(r.envies - r.engagees)} libres.`));
-  if (r.manque) c.append(element('span', 'alerte', `Tes charges dépassent ton salaire de ${L.formater(r.manque)}.`));
+  if (r.manque) c.append(element('span', 'alerte', `Tu dépasses ton salaire de ${L.formater(r.manque)}.`));
+  else if (r.reste < 0) c.append(element('span', 'alerte', `Confort dépassé de ${L.formater(-r.reste)}, pris sur l'épargne.`));
 }
 
 // Les familles et leur poids ; elles n'apparaissent que s'il y en a plusieurs.
@@ -178,9 +174,32 @@ function afficherFamilles(prevu) {
 }
 
 function afficher() {
+  const charges = page === 'charges';
+  const rempli = (charges ? etat.charges : etat.categories).length > 0;
+  if (!rempli || bloque) edition = false;
+  afficherBudget();
+  $('page-charges').hidden = !charges;
+  $('page-confort').hidden = charges || bloque;
+  for (const p of ['charges', 'confort']) {
+    if (p === page) $(`onglet-${p}`).setAttribute('aria-current', 'page');
+    else $(`onglet-${p}`).removeAttribute('aria-current');
+  }
+  $('ajouter').hidden = bloque;
+  $('modifier').hidden = !rempli;
+  $('modifier').textContent = edition ? 'Terminé' : 'Modifier';
+  $('modifier').setAttribute('aria-pressed', edition);
+  $('consigne').hidden = !edition;
+  $('c-consigne').hidden = !edition;
+  document.body.classList.toggle('edition', edition);
+  document.body.style.setProperty('--haut-page', `${document.querySelector('header').offsetHeight}px`);
+
+  const annonce = charges ? afficherCharges() : afficherConfort();
+  if ($('annonce').textContent !== annonce) $('annonce').textContent = annonce;
+}
+
+function afficherCharges() {
   const iso = aujourdhui();
   const r = L.resume(etat.charges, iso);
-  afficherSalaire();
   afficherFamilles(r.prevu);
   const lignes = L.disposer(L.trier(etat.charges.filter((c) => !filtre || c.famille === filtre)));
 
@@ -195,18 +214,9 @@ function afficher() {
   if (!r.total) detail = r.pause ? 'Rien à payer' : 'Aucune charge';
   if (r.pause) detail += ` · ${r.pause} en pause`;
   $('detail').textContent = detail;
-  const annonce = `Reste à payer ${L.formater(r.reste)}. ${detail}.`;
-  if ($('annonce').textContent !== annonce) $('annonce').textContent = annonce;
 
   $('recommencer').hidden = !r.payees;
-  if (!lignes.length) edition = false;
   $('accueil').hidden = lignes.length > 0 || bloque;
-  $('ajouter').hidden = bloque;
-  $('modifier').hidden = !lignes.length;
-  $('modifier').textContent = edition ? 'Terminé' : 'Modifier';
-  $('modifier').setAttribute('aria-pressed', edition);
-  $('consigne').hidden = !edition;
-  document.body.classList.toggle('edition', edition);
 
   const boutons = lignes.map((l) => dessiner(l, iso));
   const g = $('grille');
@@ -215,6 +225,7 @@ function afficher() {
     g.replaceChildren(...boutons);
     if (boutons.includes(actif)) actif.focus();
   }
+  return `Reste à payer ${L.formater(r.reste)}. ${detail}.`;
 }
 
 // ---------- Fiche ----------
@@ -299,7 +310,7 @@ async function choisirFichier() {
   const lu = importer(await f.text().catch(() => ''));
   $('menu').close();
   if (!lu) { message("Ce fichier n'est pas une sauvegarde de Mes charges. Rien n'a changé.", bloque); return; }
-  confirmer('Importer cette sauvegarde ?', 'Elle remplacera les charges présentes sur cet appareil.', 'Importer', () => remplacer(lu));
+  confirmer('Importer cette sauvegarde ?', 'Elle remplacera les charges et les dépenses présentes sur cet appareil.', 'Importer', () => remplacer(lu));
 }
 
 // ---------- Démarrage ----------
@@ -314,8 +325,18 @@ export function demarrer(s) {
     if (edition || enPause) ouvrirFiche(b.dataset.id);
     else changer(L.basculer(etat, b.dataset.id));
   });
-  clic('recommencer', () => confirmer('Tout remettre à payer ?', 'Tous les carrés redeviennent rouges. Tes charges et leurs montants ne changent pas.', 'Tout remettre', () => changer(L.toutRemettre(etat))));
-  clic('ajouter', () => ouvrirFiche(null));
+  clic('recommencer', () => confirmer('Tout remettre à payer ?', 'Tous les carrés redeviennent rouges. Tes montants et tes dépenses de confort ne changent pas.', 'Tout remettre', () => changer(L.toutRemettre(etat))));
+  clic('ajouter', () => (page === 'charges' ? ouvrirFiche(null) : ajouterConfort()));
+  for (const p of ['charges', 'confort']) {
+    clic(`onglet-${p}`, () => {
+      if (p === page) return;
+      page = p;
+      edition = false;
+      afficher();
+      window.scrollTo(0, 0);
+    });
+  }
+  demarrerConfort({ etat: () => etat, changer, confirmer, edition: () => edition });
   clic('modifier', () => { edition = !edition; afficher(); });
   clic('sauvegarde', () => { $('exporter').hidden = bloque; $('menu').showModal(); });
   clic('fermer', () => $('menu').close());

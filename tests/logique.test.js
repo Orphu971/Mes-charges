@@ -34,10 +34,12 @@ test('basculer, modifier, supprimer, tout remettre', () => {
 test('convertir la première version', () => {
   const c = { id: 'a', nom: 'Internet', centimes: 3500, jour: 12 };
   const v1 = { version: 1, charges: [c], mois: { '2027-01': [{ ...c, payee: false }], '2027-02': [{ ...c, centimes: 4000, payee: true }] } };
-  eq(L.convertir(v1), { version: 4, charges: [{ ...c, payee: true, famille: 'abonnements', pause: false, envie: false }] });
+  eq(L.convertir(v1), { ...L.etatVide(), charges: [{ ...c, payee: true, famille: 'abonnements', pause: false, envie: false }] });
   eq(L.convertir({ version: 2, charges: [{ ...c, payee: true }] }), L.convertir(v1));
   const v3 = { version: 3, salaire: 5, charges: [{ ...c, nom: 'Netflix', payee: false, famille: 'sante', pause: true }] };
-  eq(L.convertir(v3), { version: 4, salaire: 5, charges: [{ ...v3.charges[0], envie: true }] });
+  eq(L.convertir(v3), { ...L.etatVide(), salaire: 5, charges: [{ ...v3.charges[0], envie: true }] });
+  const v4 = { version: 4, salaire: 5, charges: [{ ...v3.charges[0], envie: false }] };
+  eq(L.convertir(v4), { ...v4, version: 5, categories: [], depenses: [] });
   eq(L.convertir({ version: 1, charges: [], mois: {} }), L.etatVide());
 });
 
@@ -93,18 +95,41 @@ test('famille proposée d’après le nom', () => {
   for (const id of new Set(Object.values(f))) assert.ok(L.FAMILLES.some((x) => x.id === id), id);
 });
 
-test('répartir le salaire : besoins, puis le reste à 60 % envies et 40 % épargne', () => {
-  const r = (s, ...cs) => L.repartir(s, cs.map(([centimes, envie = false, pause = false]) => ({ centimes, envie, pause })));
-  eq(r(200000, [100000]), { besoins: 100000, envies: 60000, epargne: 40000, engagees: 0, manque: 0, parts: [50, 30, 20] });
-  // une envie déjà en carré est prise dans la part des envies, sans changer l'épargne
-  eq(r(200000, [100000], [20000, true], [9999, false, true]), { besoins: 100000, envies: 60000, epargne: 40000, engagees: 20000, manque: 0, parts: [50, 30, 20] });
-  // au-delà de cette part, les envies mordent sur l'épargne
-  eq(r(200000, [100000], [80000, true]), { besoins: 100000, envies: 80000, epargne: 20000, engagees: 80000, manque: 0, parts: [50, 40, 10] });
-  eq(r(100000, [90000], [20000, true]), { besoins: 90000, envies: 20000, epargne: 0, engagees: 20000, manque: 10000, parts: [90, 20, 0] });
-  eq(r(100000, [120050]), { besoins: 120050, envies: 0, epargne: 0, engagees: 0, manque: 20050, parts: [120, 0, 0] });
-  const x = r(100001, [33333]);
+test('répartir le salaire : besoins, puis le reste à 60 % confort et 40 % épargne', () => {
+  const r = (s, d, ...cs) => L.repartir(s, cs.map(([centimes, envie = false, pause = false]) => ({ centimes, envie, pause })), d);
+  const cas = (x, attendu) => eq(Object.fromEntries(Object.keys(attendu).map((k) => [k, x[k]])), attendu);
+  cas(r(200000, 0, [100000]), { besoins: 100000, part: 60000, envies: 60000, reste: 60000, epargne: 40000, manque: 0, parts: [50, 30, 20] });
+  // les carrés « confort » et les dépenses quotidiennes sont pris dans la part, sans changer l'épargne
+  cas(r(200000, 5000, [100000], [20000, true], [9999, false, true]), { part: 60000, envies: 60000, engagees: 20000, reste: 35000, epargne: 40000, parts: [50, 30, 20] });
+  // au-delà de la part, le confort mord sur l'épargne
+  cas(r(200000, 60000, [100000], [20000, true]), { envies: 80000, reste: -20000, epargne: 20000, manque: 0, parts: [50, 40, 10] });
+  cas(r(100000, 20000, [90000]), { envies: 20000, reste: -14000, epargne: 0, manque: 10000, parts: [90, 20, 0] });
+  cas(r(100000, 0, [120050]), { besoins: 120050, envies: 0, reste: 0, epargne: 0, manque: 20050, parts: [120, 0, 0] });
+  const x = r(100001, 0, [33333]);
   eq(x.besoins + x.envies + x.epargne, 100001);
-  eq(x.parts[0] + x.parts[1] + x.parts[2], 100);
+});
+
+test('budget par jour jusqu’à la fin du mois, aujourd’hui compris', () => {
+  eq(L.parJour(31000, '2027-01-01'), { centimes: 1000, jours: 31, dernier: 31 });
+  eq(L.parJour(1000, '2027-02-26'), { centimes: 333, jours: 3, dernier: 28 });
+  eq(L.parJour(-500, '2027-01-31'), { centimes: 0, jours: 1, dernier: 31 });
+});
+
+test('catégories et dépenses', () => {
+  const d = (categorie, centimes, date, note = '') => ({ categorie, centimes, date, note });
+  let e = L.ajouterCategorie(L.ajouterCategorie(gel(L.etatVide()), 'Courses', 'c'), 'Sorties', 's');
+  e = L.ajouterDepense(e, d('c', 1200, '2027-01-02'), '1');
+  e = L.ajouterDepense(e, d('s', 3000, '2027-01-03', 'Ciné'), '2');
+  e = gel(L.ajouterDepense(e, d('c', 800, '2027-01-03'), '3'));
+  eq(L.totalDepenses(e.depenses), 5000);
+  eq(L.parDate(e.depenses).map((g) => [g.date, g.centimes, g.depenses.map((x) => x.id)]), [['2027-01-03', 3800, ['3', '2']], ['2027-01-02', 1200, ['1']]]);
+  eq(L.modifierDepense(e, '1', d('s', 500, '2027-01-01')).depenses[0], { id: '1', ...d('s', 500, '2027-01-01') });
+  eq(L.supprimerDepense(e, '1').depenses.map((x) => x.id), ['2', '3']);
+  eq(L.renommerCategorie(e, 'c', 'Marché').categories[0], { id: 'c', nom: 'Marché' });
+  const s = L.supprimerCategorie(e, 'c');
+  eq([s.categories.map((x) => x.id), s.depenses.map((x) => x.id)], [['s'], ['2']]);
+  eq([L.viderDepenses(e).depenses, L.viderDepenses(e).categories], [[], e.categories]);
+  eq(L.toutRemettre(e).depenses, e.depenses);
 });
 
 test('envie proposée d’après le nom', () => {

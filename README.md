@@ -11,13 +11,13 @@ Tes charges fixes en carrés. Touche un carré quand la charge est payée : il d
 ## Utiliser
 
 - **Ajouter** : un nom, un montant, un jour de paiement. La taille du carré dépend du montant.
-- **Rouge** : à payer. **Rouge avec un « ? » et un bord pointillé** : la date est passée, vérifie ton compte. **Vert avec une coche** : payée.
-- Touche de nouveau un carré vert pour annuler.
+- **Rouge** : à payer. **Rouge avec un bord pointillé** : la date est passée, vérifie ton compte. **Vert avec une coche** : payée.
+- Touche de nouveau un carré vert pour annuler. **Appui long** (ou clic droit) : ouvre la fiche pour modifier.
 - **Modifier**, puis un carré : change, met en pause ou supprime la charge. La fiche montre aussi son coût sur un an.
 - **Gris** : en pause, hors du total. Touche le carré pour reprendre la charge.
-- **Salaire** : touche la case en haut pour l'écrire. Sur les deux pages, elle montre ce qui reste des besoins, du confort et de l'épargne (règle 50/30/20). Plein : ce qui reste. Pâle : ce qui est payé ou dépensé.
-- **Page Confort** : crée des catégories (courses, sorties…), puis touche-en une pour noter une dépense. Touche une dépense pour la corriger. **Repartir à zéro** efface les dépenses, par exemple quand le salaire arrive.
-- Dans la fiche d'un carré, choisis **besoin** ou **confort** (marqué d'un cœur) : un carré « confort » est pris sur le budget de cette page.
+- **Salaire** : la case montre la part des besoins, des envies et de l'épargne face à la règle 50/30/20. Dans la fiche d'un carré, tu choisis **besoin** ou **envie** (marquée d'un cœur).
+- **Page Envies ♥** : l'onglet en haut montre le budget des envies (la part 30 %) : ce qui est déjà engagé dans tes carrés, ce qui est payé, et ce qui reste libre ce mois-ci. La liste reprend tes carrés « envie » ; les envies en pause restent hors budget.
+- **Thème** : le bouton en haut à droite bascule entre clair et sombre ; ton choix est mémorisé.
 - **Familles** : touche une famille pour ne voir que ses carrés ; son poids total est affiché.
 - **Tout remettre à payer** : tous les carrés redeviennent rouges, par exemple au début du mois.
 
